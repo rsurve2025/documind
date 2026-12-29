@@ -1,20 +1,26 @@
+"""Live eval: needs Qdrant, the models and an ingested collection."""
 import json
 import sys
 from pathlib import Path
 
-from documind.core import Index, ask, ingest
+from fastapi.testclient import TestClient
 
-index = Index(ingest())
+from documind.api import create_app
+from documind.config import Settings
+
+s = Settings()
 rows = json.loads(Path("evals/questions.json").read_text())
-yes = [(q, s) for q, s in rows if s]
-no = [q for q, s in rows if not s]
-ranks = []
-for q, s in yes:
-    found = [c.section for c in index.search(q, 5)]
-    ranks.append(found.index(s) + 1 if s in found else 0)
-recall = sum(r > 0 for r in ranks) / len(ranks)
-mrr = sum(1 / r for r in ranks if r) / len(ranks)
-good = sum(ask(index, q)["declined"] for q in no)
-bad = sum(ask(index, q)["declined"] for q, _ in yes)
-print(f"recall@5={recall:.2f} mrr={mrr:.2f} correct_refusals={good}/{len(no)} false_refusals={bad}/{len(yes)}")
-sys.exit(recall < 0.8)
+hit = refused = wrong = 0
+with TestClient(create_app(s)) as c:
+    for q, section in rows:
+        r = c.post("/ask", json={"question": q}, headers={"x-api-key": s.api_key})
+        r.raise_for_status()
+        d = r.json()
+        if section:
+            hit += any(x["section"].endswith(section) for x in d["citations"])
+            wrong += d["declined"]
+        else:
+            refused += d["declined"]
+yes = sum(bool(sec) for _, sec in rows)
+print(f"cited_expected={hit}/{yes} correct_refusals={refused}/{len(rows) - yes} false_refusals={wrong}/{yes}")
+sys.exit(hit / yes < 0.8 or refused < len(rows) - yes)

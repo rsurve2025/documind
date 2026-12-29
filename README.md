@@ -1,22 +1,38 @@
 # DocuMind
-Question answering over markdown docs, with citations, that declines when evidence is weak.
+Cited question answering over markdown docs (LangChain, LangGraph, Qdrant, FastAPI). Declines on weak evidence.
 
-## Run locally (Python 3.12)
-    python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-    pip install -e ".[dev]"
-    uvicorn documind.api:app --reload                    # open http://localhost:8000
-Or: `docker compose up --build`
+## Run with Docker
+    docker compose up -d qdrant ollama
+    docker compose exec ollama ollama pull qwen3-embedding:0.6b
+    docker compose exec ollama ollama pull gemma4:12b
+    docker compose up --build          # http://localhost:8000
+Check each model's card for license and memory needs first. `gemma4:12b` is a configurable default I have not verified.
 
-Check it: `ruff check . && pytest -q && python evals/run.py`
+## Run without containers for the app
+Needs Python 3.12, Qdrant on :6333 and Ollama on :11434.
 
-Use your own docs: set `DOCS_DIR` to a folder of markdown files.
-Use a model: set `LLM_URL` and `LLM_MODEL` as shell variables (`.env.example` lists them; the app does not load `.env` itself).
+    python -m venv .venv && source .venv/bin/activate
+    pip install -r requirements.lock && pip install --no-deps -e .
+    python -m documind.ingest
+    uvicorn documind.api:create_app --factory
 
-## Results
-Smoke eval (`python evals/run.py`, 8 hand-written questions, tiny sample corpus):
-recall@5 1.00, MRR 1.00, correct refusals 2/2, false refusals 1/6. This says little about real docs.
+Tests (no network, fake models): `ruff check . && pytest -q`. Live eval: `python evals/run.py`.
 
-## Limitations
-Keyword search only. No embeddings, reranker or Qdrant yet. Sample docs, not the real Kubernetes docs.
-Without a model the answer is the top passage. The model path is untested. No demo GIF or deployment.
-A citation shows the source used; it does not prove the model's claim is supported.
+Own docs: set `DOCS_DIR`, re-run ingest, restart. In Docker, rebuild or mount the folder.
+Auth: set `API_KEY`; clients send `X-API-Key`. In the web page run `localStorage.apiKey='...'` in the console.
+
+## Status
+Unit tests pass with in-memory Qdrant and fake models. Not yet run: Docker, a real Qdrant server, real models, live eval.
+
+## Before production
+TLS, shared rate limiting, real user auth, calibrated threshold, reviewed eval set on the real corpus, metrics and alerts, backups, load test.
+
+## Real Kubernetes docs
+`bash fetch_docs.sh`, then set `DOCS_DIR=data/k8s`, ingest and restart (app run without containers). The eval questions still target the sample docs.
+
+Rate limit: `RATE_LIMIT` requests per minute, per process.
+
+## Monitoring and docs
+`/metrics` is scraped by Prometheus (`docker compose up`, port 9090). Grafana, tracing and alert delivery are not set up.
+Spike: `bash fetch_docs.sh && python spikes/chunking.py`.
+See `docs/decisions.md` and `docs/spikes.md`.

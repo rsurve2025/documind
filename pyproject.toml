@@ -3,9 +3,10 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 [project]
 name = "documind"
-version = "0.1.0"
+version = "0.2.0"
 requires-python = ">=3.12"
-dependencies = ["fastapi", "uvicorn"]
+dependencies = ["fastapi", "uvicorn", "pydantic-settings", "langgraph", "langchain-openai", "langchain-qdrant",
+  "langchain-text-splitters", "langchain-community", "rank-bm25", "prometheus-client"]
 [project.optional-dependencies]
 dev = ["pytest", "httpx", "ruff"]
 [tool.setuptools.package-data]
