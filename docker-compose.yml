@@ -1,6 +1,6 @@
 x-env: &env {QDRANT_URL: "http://qdrant:6333", MODEL_URL: "http://ollama:11434/v1", API_KEY: "${API_KEY:-}"}
 services:
-  qdrant: {image: qdrant/qdrant, volumes: ["qdrant:/qdrant/storage"], restart: unless-stopped}
+  qdrant: {image: "qdrant/qdrant:v1.15.1", volumes: ["qdrant:/qdrant/storage"], restart: unless-stopped}
   ollama: {image: ollama/ollama, volumes: ["ollama:/root/.ollama"], restart: unless-stopped}
   ingest:
     build: .

@@ -22,7 +22,7 @@ Own docs: set `DOCS_DIR`, re-run ingest, restart. In Docker, rebuild or mount th
 Auth: set `API_KEY`; clients send `X-API-Key`. In the web page run `localStorage.apiKey='...'` in the console.
 
 ## Status
-Unit tests pass with in-memory Qdrant and fake models. Not yet run: Docker, a real Qdrant server, real models, live eval.
+Unit tests pass with in-memory Qdrant and fake models. `bash scripts/e2e.sh` passed against a real Qdrant with stub models (needs `docker run -p 127.0.0.1:6333:6333 qdrant/qdrant:v1.15.1`). Not yet run: Docker Compose, real models, live eval.
 
 ## Before production
 TLS, shared rate limiting, real user auth, calibrated threshold, reviewed eval set on the real corpus, metrics and alerts, backups, load test.
